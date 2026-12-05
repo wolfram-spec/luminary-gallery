@@ -1,16 +1,13 @@
 #!/usr/bin/env python3
-"""Luminary Photos & Videos server. No installs needed (Python 3.7+).
-Run:  python server.py     then open  http://localhost:8000
-"""
 import os, re, json, zipfile, webbrowser, urllib.parse
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 # ============ EDIT THIS SECTION ============
-PHOTO_FOLDER = r"D:\OffGrid-Resources\plex\media\Images"   # top folder of your photos
-VIDEO_FOLDER = r"D:\OffGrid-Resources\plex\media\Videos"   # top folder of your videos (change me)
-PDF_FOLDER   = r"D:\OffGrid-Resources\plex\media\PDFs"     # image subfolders and .cbz files = PDFs (change me)
-REELS_FOLDER = r"D:\OffGrid-Resources\plex\media\Reels"    # top folder of your reels (change me)
-PORT = 8000
+PHOTO_FOLDER = r"C:\Photos"   # top folder of your photos
+VIDEO_FOLDER = r"C:\Videos"   # top folder of your videos (change me)
+PDF_FOLDER   = r"C:\PDFs"     # image subfolders and .cbz files = PDFs (change me)
+REELS_FOLDER = r"C:\Reels"    # top folder of your reels (change me)
+PORT = 8080
 # ===========================================
 
 HERE = os.path.dirname(os.path.abspath(__file__))
