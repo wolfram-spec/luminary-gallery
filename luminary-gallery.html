@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Luminary Photos</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+tailwind.config={darkMode:'class',theme:{extend:{colors:{
+'primary':'#ADC6FF','on-primary':'#002E69','secondary':'#B1C6F7','secondary-container':'#344972','on-secondary-container':'#A3B8E8',
+'background':'#11131A','surface':'#11131A','surface-container-lowest':'#0B0E15','surface-container-low':'#191B22','surface-container':'#1D2026',
+'surface-container-high':'#272A31','surface-container-highest':'#32353C','on-surface':'#E1E2EB','on-surface-variant':'#C2C6D5',
+'outline':'#8C909F','outline-variant':'#424753','star-gold':'#FBBC04','like-rose':'#F28B82','scrim':'#000000'},
+fontFamily:{headline:['"Afacad Flux"','sans-serif'],title:['"Instrument Sans"','sans-serif'],body:['"Instrument Sans"','sans-serif'],label:['"Instrument Sans"','sans-serif']}}}};
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@500;600;700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+<style>
+.material-symbols-outlined{display:inline-block;width:1em;height:1em;line-height:1!important;box-sizing:content-box;overflow:hidden;white-space:nowrap;vertical-align:middle}
+.fill{font-variation-settings:'FILL' 1}
+@keyframes zf{0%{opacity:0;transform:scale(1)}18%{opacity:1}100%{opacity:1;transform:scale(1.07)}}
+.zf{animation:zf var(--d,4.5s) cubic-bezier(.16,1,.3,1) forwards}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-track{background:#11131A}::-webkit-scrollbar-thumb{background:#32353C;border-radius:9999px}
+.ib{display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:40px;border-radius:9999px;background:#272A31;color:#E1E2EB}
+.ib:hover{background:#32353C}.ib.on{background:#344972;color:#A3B8E8}
+.vr{accent-color:#ADC6FF}
+#vp-video{width:100%;max-height:calc(100vh - 215px);background:#000;cursor:pointer}
+.theater #vp-box{max-width:none!important;border-radius:0}.theater #vp-stage{padding:0!important}.theater #vp-video{max-height:calc(100vh - 160px)}
+#vp-box:fullscreen{max-width:none!important;border-radius:0;justify-content:center;background:#000}
+#vp-box:fullscreen #vp-video{max-height:calc(100vh - 90px)}
+#reels-phone{height:calc(100vh - 24px);aspect-ratio:9/16;max-width:100%;flex-shrink:0}
+#reels-feed{height:100%;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none}
+#reels-feed::-webkit-scrollbar{display:none}
+.reel{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;background:#000;overflow:hidden;cursor:pointer}
+.reel video{width:100%;height:100%;object-fit:contain;background:#000;display:block}
+.rl-bar{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.25)}
+.rl-bar i{display:block;height:100%;width:0;background:#fff}
+.ib2{display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:9999px;background:rgba(0,0,0,.45);color:#fff}
+.ib2:hover{background:rgba(0,0,0,.65)}
+@keyframes rlpop{0%{transform:scale(.4);opacity:0}25%{opacity:1}100%{transform:scale(1.35);opacity:0}}
+.rl-pop{animation:rlpop .7s ease-out forwards}
+#pv-canvas{box-shadow:0 8px 40px rgba(0,0,0,.6);background:#fff}
+</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+<div class="min-h-screen flex flex-col md:flex-row">
+
+<aside class="w-full md:w-72 shrink-0 bg-surface-container-low border-b md:border-b-0 md:border-r border-outline-variant/40 flex flex-col p-4 gap-6 md:h-screen md:sticky md:top-0 md:overflow-y-auto">
+  <div class="flex items-center gap-3 px-2 pt-1">
+    <div class="w-9 h-9 rounded-lg bg-primary/15 flex items-center justify-center text-primary"><span class="material-symbols-outlined fill text-[22px]">photo_library</span></div>
+    <div class="flex flex-col"><span class="font-headline text-lg font-semibold leading-none">Luminary</span><span class="font-label text-[11px] text-outline">Photos</span></div>
+  </div>
+  <div class="px-1">
+    <button id="reload" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-primary text-on-primary hover:bg-secondary transition-colors"><span class="material-symbols-outlined text-[18px]">refresh</span><span class="font-label text-[13px] font-medium">Reload folder</span></button>
+    <p id="folder-status" class="mt-2 px-2 font-label text-[11px] text-outline truncate">Loading…</p>
+  </div>
+  <nav id="nav" class="flex flex-col gap-1"></nav>
+  <div class="flex flex-col gap-2 pt-2 border-t border-outline-variant/40">
+    <span class="px-2 font-label text-[11px] uppercase tracking-wider text-outline">Photo folder tree</span>
+    <div id="folder-tree" class="flex flex-col gap-0.5 max-h-56 overflow-y-auto pr-1"></div>
+    <span class="px-2 pt-2 font-label text-[11px] uppercase tracking-wider text-outline">Video folder tree</span>
+    <div id="vfolder-tree" class="flex flex-col gap-0.5 max-h-56 overflow-y-auto pr-1"></div>
+  </div>
+  <div class="rounded-lg bg-surface-container p-3 flex flex-col gap-1.5 mt-auto">
+    <div class="flex items-center justify-between"><span class="font-label text-[13px]">Format detector</span><span class="material-symbols-outlined text-[16px] text-primary">verified</span></div>
+    <p id="fmt-summary" class="font-label text-[11px] text-on-surface-variant">Detected: —</p>
+  </div>
+</aside>
+
+<div class="flex-1 flex flex-col min-w-0">
+  <header id="main-header" class="sticky top-0 z-20 bg-surface/95 backdrop-blur border-b border-outline-variant/30 px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+    <form id="search-form" class="flex items-center gap-2 w-full sm:max-w-md px-4 py-2 rounded-full bg-surface-container-high focus-within:bg-surface-container-highest focus-within:ring-2 focus-within:ring-primary transition-colors">
+      <span class="material-symbols-outlined text-[20px] text-on-surface-variant">search</span>
+      <input id="search-input" type="search" placeholder="Search photos, folders, or formats..." class="w-full bg-transparent border-0 p-0 text-sm text-on-surface placeholder:text-outline focus:ring-0">
+    </form>
+    <div class="flex items-center gap-2">
+      <div id="format-pills" class="hidden lg:flex items-center gap-1.5 mr-2"></div>
+      <button id="header-slide" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary text-on-primary hover:bg-secondary transition-colors"><span class="material-symbols-outlined text-[18px]">play_arrow</span><span class="font-label text-[13px] font-medium">Slideshow</span></button>
+    </div>
+  </header>
+
+  <main id="main-area" class="flex-1 p-6 flex flex-col gap-6">
+    <section class="flex flex-wrap items-end justify-between gap-4">
+      <div class="flex flex-col gap-1">
+        <div id="crumbs" class="flex items-center gap-1.5 font-label text-[11px] text-outline"></div>
+        <h1 id="view-title" class="font-headline text-[28px] leading-[34px] font-semibold">All photos</h1>
+        <p id="view-sub" class="text-sm text-on-surface-variant"></p>
+      </div>
+      <div id="folder-actions" class="flex items-center gap-2"></div>
+    </section>
+
+    <div id="fav-tabs" class="hidden flex flex-wrap gap-2"></div>
+    <section id="sub-section" class="hidden flex-col gap-3">
+      <h2 class="font-title text-[15px] font-semibold text-on-surface-variant">Folders</h2>
+      <div id="sub-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3"></div>
+    </section>
+
+    <section id="photos-section" class="flex flex-col gap-3">
+      <div class="flex items-center justify-between"><h2 id="photos-h" class="font-title text-[15px] font-semibold text-on-surface-variant">Photos</h2><span id="vis-count" class="font-label text-[11px] text-outline"></span></div>
+      <div id="photo-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2"></div>
+      <div id="empty" class="hidden py-16 flex flex-col items-center justify-center text-center gap-3 rounded-xl bg-surface-container-low p-8">
+        <span class="material-symbols-outlined text-[40px] text-outline">photo_library</span>
+        <h3 id="empty-title" class="font-title text-lg font-semibold">No photos</h3>
+        <p id="empty-text" class="text-sm text-on-surface-variant max-w-md"></p>
+      </div>
+    </section>
+  </main>
+  <div id="reels-view" class="hidden flex-1 min-w-0 h-screen sticky top-0">
+    <div class="h-full flex items-center justify-center gap-4">
+      <div id="reels-phone" class="rounded-2xl overflow-hidden bg-black shadow-2xl"><div id="reels-feed"></div></div>
+      <div class="hidden md:flex flex-col gap-3">
+        <button id="rl-up" class="ib" title="Previous reel (↑)"><span class="material-symbols-outlined">keyboard_arrow_up</span></button>
+        <button id="rl-down" class="ib" title="Next reel (↓)"><span class="material-symbols-outlined">keyboard_arrow_down</span></button>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- Lightbox -->
+<div id="lightbox" class="hidden fixed inset-0 z-50 bg-scrim/95 flex flex-col">
+  <div class="flex items-center justify-between px-4 sm:px-6 py-3 bg-surface-container-lowest/90 border-b border-outline-variant/30">
+    <div class="flex items-center gap-3 min-w-0">
+      <button id="lb-close" aria-label="Close" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-container hover:bg-surface-container-high"><span class="material-symbols-outlined text-[20px]">arrow_back</span></button>
+      <div class="flex flex-col min-w-0"><span id="lb-name" class="font-title text-[15px] font-semibold truncate"></span><span id="lb-meta" class="font-label text-[11px] text-outline truncate"></span></div>
+    </div>
+    <button id="lb-size" title="Reset zoom (scroll wheel to magnify)" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-surface-container-high hover:bg-surface-container-highest"><span class="material-symbols-outlined text-[16px]">zoom_in</span><span id="lb-zoom-l" class="font-label text-[13px] font-medium">100%</span></button>
+  </div>
+  <div id="lb-stage" class="relative flex-1 min-h-0 overflow-hidden select-none">
+    <button id="lb-prev" aria-label="Previous" class="fixed left-4 top-1/2 -translate-y-1/2 z-10 inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface-container-high/90 hover:bg-surface-container-highest"><span class="material-symbols-outlined text-[22px]">chevron_left</span></button>
+    <div class="absolute inset-0 flex items-center justify-center p-4 sm:p-8"><img id="lb-img" alt="" draggable="false" class="rounded-sm" style="max-width:100%;max-height:100%;object-fit:contain"></div>
+    <button id="lb-next" aria-label="Next" class="fixed right-4 top-1/2 -translate-y-1/2 z-10 inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface-container-high/90 hover:bg-surface-container-highest"><span class="material-symbols-outlined text-[22px]">chevron_right</span></button>
+  </div>
+  <div class="px-6 py-3.5 bg-surface-container-lowest/95 border-t border-outline-variant/30 flex items-center justify-center gap-4">
+    <button id="lb-star" class="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-surface-container hover:bg-surface-container-high"><span id="lb-star-i" class="material-symbols-outlined text-[20px]">star</span><span id="lb-star-l" class="font-label text-[13px] font-medium"></span></button>
+    <button id="lb-like" class="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-surface-container hover:bg-surface-container-high"><span id="lb-like-i" class="material-symbols-outlined text-[20px]">favorite</span><span id="lb-like-l" class="font-label text-[13px] font-medium"></span></button>
+  </div>
+</div>
+
+<!-- PDF viewer -->
+<div id="pdfv" class="hidden fixed inset-0 z-50 bg-scrim/95 flex flex-col">
+  <div class="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 bg-surface-container-lowest/90 border-b border-outline-variant/30">
+    <div class="flex items-center gap-3 min-w-0">
+      <button id="pv-close" aria-label="Close" class="ib"><span class="material-symbols-outlined text-[20px]">arrow_back</span></button>
+      <span id="pv-name" class="font-title text-[15px] font-semibold truncate"></span>
+    </div>
+    <div class="flex items-center gap-2 shrink-0">
+      <button id="pv-prev" class="ib" title="Previous page"><span class="material-symbols-outlined text-[22px]">keyboard_arrow_up</span></button>
+      <span id="pv-page" class="font-label text-[13px] tabular-nums min-w-[64px] text-center">– / –</span>
+      <button id="pv-next" class="ib" title="Next page"><span class="material-symbols-outlined text-[22px]">keyboard_arrow_down</span></button>
+    </div>
+  </div>
+  <div id="pv-stage" class="relative flex-1 min-h-0 flex items-center justify-center p-3 overflow-hidden">
+    <canvas id="pv-canvas"></canvas>
+    <img id="pv-img" alt="" draggable="false" class="hidden rounded-sm" style="max-width:calc(100vw - 24px);max-height:calc(100vh - 150px);box-shadow:0 8px 40px rgba(0,0,0,.6)">
+    <p id="pv-msg" class="hidden absolute text-sm text-on-surface-variant"></p>
+  </div>
+  <p class="text-center font-label text-[11px] text-outline py-2 bg-surface-container-lowest/90">Scroll, swipe or use ↑ ↓ to change page</p>
+</div>
+
+<!-- Video player -->
+<div id="vplayer" class="hidden fixed inset-0 z-50 bg-scrim/95 flex flex-col">
+  <div class="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 bg-surface-container-lowest/90 border-b border-outline-variant/30">
+    <div class="flex items-center gap-3 min-w-0">
+      <button id="vp-close" aria-label="Close" class="ib"><span class="material-symbols-outlined text-[20px]">arrow_back</span></button>
+      <div class="flex flex-col min-w-0"><span id="vp-name" class="font-title text-[15px] font-semibold truncate"></span><span id="vp-meta" class="font-label text-[11px] text-outline truncate"></span></div>
+    </div>
+    <div class="flex items-center gap-2 shrink-0">
+      <button id="vp-star" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-surface-container hover:bg-surface-container-high"><span id="vp-star-i" class="material-symbols-outlined text-[20px]">star</span><span id="vp-star-l" class="font-label text-[13px] font-medium hidden sm:inline"></span></button>
+      <button id="vp-like" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-surface-container hover:bg-surface-container-high"><span id="vp-like-i" class="material-symbols-outlined text-[20px]">favorite</span><span id="vp-like-l" class="font-label text-[13px] font-medium hidden sm:inline"></span></button>
+    </div>
+  </div>
+  <div id="vp-stage" class="flex-1 min-h-0 flex items-center justify-center p-4 sm:p-6">
+    <div id="vp-box" class="bg-black rounded-lg overflow-hidden w-full max-w-5xl flex flex-col">
+      <video id="vp-video" playsinline></video>
+      <div class="flex flex-col gap-2 px-4 py-3 bg-surface-container-lowest">
+        <input id="vp-seek" type="range" min="0" max="1000" value="0" class="vr w-full" aria-label="Seek">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="vp-prev" class="ib" title="Previous video (P)"><span class="material-symbols-outlined text-[22px]">skip_previous</span></button>
+          <button id="vp-play" class="ib" title="Play / Pause (Space)"><span id="vp-play-i" class="material-symbols-outlined fill text-[24px]">play_arrow</span></button>
+          <button id="vp-next" class="ib" title="Next video (N)"><span class="material-symbols-outlined text-[22px]">skip_next</span></button>
+          <span id="vp-time" class="font-label text-[12px] tabular-nums text-on-surface-variant ml-1">0:00 / 0:00</span>
+          <div class="flex-1"></div>
+          <button id="vp-mute" class="ib" title="Mute (M)"><span id="vp-mute-i" class="material-symbols-outlined text-[22px]">volume_up</span></button>
+          <input id="vp-vol" type="range" min="0" max="1" step="0.02" value="1" class="vr w-24" aria-label="Volume">
+          <select id="vp-speed" title="Playback speed" class="bg-surface-container-high text-on-surface rounded-full border-0 text-[13px] py-2 pl-4 pr-9 focus:ring-primary"></select>
+          <button id="vp-random" class="ib" title="Random video"><span class="material-symbols-outlined text-[22px]">shuffle</span></button>
+          <button id="vp-theater" class="ib" title="Theater mode (T)"><span class="material-symbols-outlined text-[22px]">crop_16_9</span></button>
+          <button id="vp-fs" class="ib" title="Fullscreen (F)"><span id="vp-fs-i" class="material-symbols-outlined text-[22px]">fullscreen</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Slideshow -->
+<div id="slideshow" class="hidden fixed inset-0 z-50 bg-scrim flex flex-col">
+  <div class="relative z-10 flex items-center justify-between px-6 py-4 bg-gradient-to-b from-scrim/80 to-transparent">
+    <div class="flex flex-col"><span id="ss-scope" class="font-title text-[15px] font-semibold"></span><span id="ss-progress" class="font-label text-[11px] text-on-surface-variant"></span></div>
+    <div class="flex items-center gap-2">
+      <button id="ss-pause" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface-container-high/80 hover:bg-surface-container-highest"><span id="ss-pause-i" class="material-symbols-outlined text-[18px]">pause</span><span id="ss-pause-l" class="font-label text-[13px] font-medium">Pause</span></button>
+      <button id="ss-next" aria-label="Next" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-container-high/80 hover:bg-surface-container-highest"><span class="material-symbols-outlined text-[20px]">skip_next</span></button>
+      <button id="ss-close" aria-label="Exit" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-container-high/80 hover:bg-surface-container-highest"><span class="material-symbols-outlined text-[20px]">close</span></button>
+    </div>
+  </div>
+  <div class="flex-1 relative flex items-center justify-center overflow-hidden p-4 sm:p-10"><img id="ss-img" alt="" class="max-w-full max-h-full object-contain rounded-sm"></div>
+  <div class="relative z-10 px-6 py-4 bg-gradient-to-t from-scrim/80 to-transparent flex items-center justify-between">
+    <div class="flex flex-col"><span id="ss-title" class="font-title text-[15px] font-semibold"></span><span id="ss-folder" class="font-label text-[11px] text-on-surface-variant"></span></div>
+    <span class="font-label text-[11px] text-outline">Zoom-in &amp; fade</span>
+  </div>
+</div>
+
+<script>
+/* ---------- Settings ---------- */
+const SLIDE_MS = 4500;   // time per photo in slideshow
+/* ------------------------------- */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const load=(k)=>{try{return new Set(JSON.parse(localStorage.getItem(k)||'[]'))}catch(e){return new Set()}};
+const save=(k,s)=>{try{localStorage.setItem(k,JSON.stringify([...s]))}catch(e){}};
+let favs=load('lum_favs'),likes=load('lum_likes');
+
+/* Automatic format detection: MIME type -> extension -> magic bytes */
+const EXT={jpg:'JPG',jpeg:'JPG',jfif:'JPG',png:'PNG',webp:'WEBP',gif:'GIF',avif:'AVIF',svg:'SVG',bmp:'BMP',ico:'ICO',tif:'TIFF',tiff:'TIFF',heic:'HEIC',heif:'HEIC'};
+async function detect(f){
+  if(f.type&&f.type.startsWith('image/'))return f.type.split('/')[1].toUpperCase().replace('JPEG','JPG').replace('SVG+XML','SVG').replace('X-ICON','ICO').replace('VND.MICROSOFT.ICON','ICO');
+  const e=EXT[(f.name.split('.').pop()||'').toLowerCase()];if(e)return e;
+  try{const b=new Uint8Array(await f.slice(0,12).arrayBuffer());
+    if(b[0]==255&&b[1]==216)return'JPG';if(b[0]==137&&b[1]==80)return'PNG';if(b[0]==71&&b[1]==73)return'GIF';
+    if(b[0]==82&&b[8]==87&&b[9]==69)return'WEBP';if(b[0]==66&&b[1]==77)return'BMP';}catch(x){}
+  return null;
+}
+
+let photos=[],videos=[],pdfs=[],reels=[];
+const S={kind:'photos',view:'all',folder:null,q:'',fmt:'ALL',open:new Set(),lb:null,lbList:[],favTab:'photos',ss:{on:false,paused:false,q:[],i:0,t:null}};
+const nc=(a,b)=>a.localeCompare(b,undefined,{numeric:true});
+const rootName=l=>l.length?l[0].folder.split('/')[0]:(l===videos?'Videos':'Images');
+const inFolder=(p,f,sub=true)=>p.folder===f||(sub&&p.folder.startsWith(f+'/'));
+const ctx=()=>{const fav=S.view==='favorites';return{fav,V:fav?S.favTab==='videos':S.kind==='videos'};};
+const NAVS=[['all','photos','photo','All photos','n-all'],['slideshow','photos','slideshow','Slideshow','Random'],['albums','photos','folder_copy','Albums','n-albums'],
+ ['all','videos','video_library','All videos','n-vall'],['random','videos','shuffle','Random video','Random'],['albums','videos','movie','Video folders','n-valbums'],['pdfs','pdfs','picture_as_pdf','PDFs','n-pdf'],['reels','reels','movie_filter','Reels','n-reel'],['favorites','photos','star','Favorites','n-fav']];
+function buildNav(){
+  $('nav').innerHTML=NAVS.map((n,i)=>{const c=n[4].startsWith('n-');
+    return `<button data-nav="${n[0]}" data-kind="${n[1]}" class="nav-item w-full flex items-center justify-between px-4 py-2.5 rounded-full transition-colors ${[3,6,8].includes(i)?'mt-2':''}"><span class="flex items-center gap-3"><span class="material-symbols-outlined text-[20px] ${n[2]==='star'?'fill text-star-gold':''}">${n[2]}</span><span class="font-label text-[13px] font-medium">${n[3]}</span></span><span ${c?`id="${n[4]}"`:''} class="font-label text-[11px] ${c?'':'text-outline'}">${c?0:n[4]}</span></button>`;}).join('');
+}
+const thumb=(p,c)=>p.video?`<video data-src="${p.src}#t=0.5" preload="none" muted playsinline class="${c}"></video>`:`<img src="${p.src}" alt="${esc(p.name)}" loading="lazy" class="${c}" onerror="this.style.opacity=.3">`;
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const v=e.target;v.src=v.dataset.src;v.preload='metadata';io.unobserve(v);}}),{rootMargin:'300px'});
+
+function filtered(){
+  const{V}=ctx(),l=V?videos:photos;let o=l;
+  if(S.view==='favorites')o=o.filter(p=>favs.has(p.id));
+  else if(S.view==='albums')o=o.filter(p=>inFolder(p,S.folder||rootName(l),false));
+  if(S.fmt!=='ALL')o=o.filter(p=>p.format===S.fmt);
+  const q=S.q.trim().toLowerCase();
+  if(q)o=o.filter(p=>(p.name+' '+p.folder+' '+p.format).toLowerCase().includes(q));
+  return o;
+}
+function tree(l){
+  const root={name:rootName(l),path:rootName(l),kids:{}};
+  l.forEach(p=>{const parts=p.folder.split('/');let c=root;
+    for(let i=1;i<parts.length;i++){const path=parts.slice(0,i+1).join('/');c=c.kids[parts[i]]??=({name:parts[i],path,kids:{}});}});
+  return root;
+}
+function findNode(l,path){const parts=path.split('/');let n=tree(l);for(let i=1;i<parts.length&&n;i++)n=n.kids[parts[i]];return n;}
+
+function folderTree(){drawTree(photos,'folder-tree','photos');drawTree(videos,'vfolder-tree','videos');}
+function drawTree(l,id,kind){
+  const box=$(id);box.innerHTML='';
+  if(!l.length){box.innerHTML='<p class="px-3 py-1 text-[12px] text-outline">Empty</p>';return;}
+  (function walk(n,d){
+    const ks=Object.keys(n.kids).sort(nc),key=kind+n.path,open=S.open.has(key);
+    const sel=S.view==='albums'&&S.kind===kind&&(S.folder||rootName(l))===n.path,cnt=l.filter(p=>inFolder(p,n.path)).length;
+    const row=document.createElement('div');
+    row.className='flex items-center justify-between rounded-full px-2.5 py-1.5 cursor-pointer transition-colors '+(sel?'bg-secondary-container text-on-secondary-container':'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface');
+    row.style.paddingLeft=(d*12+10)+'px';
+    row.innerHTML=`<div class="flex items-center gap-1.5 min-w-0">${ks.length?`<button class="tg w-5 h-5 flex items-center justify-center rounded-full hover:bg-surface-container-highest shrink-0"><span class="material-symbols-outlined text-[16px]">${open?'expand_more':'chevron_right'}</span></button>`:'<span class="w-5 shrink-0"></span>'}<span class="material-symbols-outlined text-[16px] shrink-0">${sel?'folder_open':'folder'}</span><span class="text-sm truncate">${esc(n.name)}</span></div><span class="font-label text-[11px] text-outline ml-2 shrink-0">${cnt||''}</span>`;
+    const tg=row.querySelector('.tg');
+    if(tg)tg.onclick=e=>{e.stopPropagation();open?S.open.delete(key):S.open.add(key);folderTree();};
+    row.onclick=()=>{S.kind=kind;S.view='albums';S.folder=n.path;S.open.add(key);S.fmt='ALL';render();};
+    box.appendChild(row);
+    if(ks.length&&open)ks.forEach(k=>walk(n.kids[k],d+1));
+  })(tree(l),0);
+}
+
+function actBtn(label,pool,scope,V){
+  const b=document.createElement('button');
+  b.className='inline-flex items-center gap-2 px-4 py-2 rounded-full bg-surface-container-high hover:bg-surface-container-highest transition-colors';
+  b.innerHTML=`<span class="material-symbols-outlined text-[18px] text-primary">${V?'shuffle':'slideshow'}</span><span class="font-label text-[13px] font-medium">${esc(label)}</span>`;
+  b.onclick=()=>V?playRandom(pool,scope):startShow(pool,scope);return b;
+}
+
+function updNav(){
+  $('n-all').textContent=photos.length;$('n-vall').textContent=videos.length;
+  $('n-albums').textContent=photos.length?Object.keys(tree(photos).kids).length:0;
+  $('n-valbums').textContent=videos.length?Object.keys(tree(videos).kids).length:0;
+  $('n-pdf').textContent=pdfs.length;$('n-reel').textContent=reels.length;
+  $('n-fav').textContent=photos.filter(p=>favs.has(p.id)).length+videos.filter(p=>favs.has(p.id)).length;
+  document.querySelectorAll('.nav-item').forEach(b=>{
+    const a=b.dataset.nav===S.view&&(S.view==='favorites'||b.dataset.kind===S.kind);
+    b.classList.toggle('bg-secondary-container',a);b.classList.toggle('text-on-secondary-container',a);
+    b.classList.toggle('text-on-surface-variant',!a);b.classList.toggle('hover:bg-surface-container-high',!a);
+  });
+}
+function render(){
+  const sv=S.view,special=sv==='pdfs'||sv==='reels';
+  $('header-slide').classList.toggle('hidden',special);
+  $('main-header').classList.toggle('hidden',sv==='reels');
+  $('main-area').classList.toggle('hidden',sv==='reels');
+  $('reels-view').classList.toggle('hidden',sv!=='reels');
+  if(sv!=='reels')stopReels();
+  if(special){updNav();folderTree();return sv==='pdfs'?renderPdfs():renderReels();}
+  const{fav,V}=ctx(),l=V?videos:photos,root=rootName(l),kw=V?'video':'photo',cur=S.folder||root,acts=$('folder-actions');
+  acts.innerHTML='';
+  updNav();
+  const fm=[...new Set(l.map(p=>p.format))].sort();
+  $('format-pills').innerHTML=['ALL',...fm].slice(0,8).map(f=>`<button data-f="${f}" class="px-3 py-1 rounded-full font-label text-[11px] font-medium transition-colors ${S.fmt===f?'bg-primary text-on-primary':'bg-surface-container text-on-surface-variant hover:bg-surface-container-high'}">${f}</button>`).join('');
+  document.querySelectorAll('#format-pills button').forEach(b=>b.onclick=()=>{S.fmt=b.dataset.f;render();});
+  $('fmt-summary').textContent='Detected: '+([...new Set([...photos,...videos].map(p=>p.format))].sort().join(', ')||'—');
+
+  const ft=$('fav-tabs');ft.classList.toggle('hidden',!fav);
+  if(fav)ft.innerHTML=[['photos','Favorite Photos',photos],['videos','Favorite Videos',videos]].map(([k,t,a])=>`<button data-t="${k}" class="px-4 py-2 rounded-full font-label text-[13px] font-medium transition-colors ${S.favTab===k?'bg-primary text-on-primary':'bg-surface-container text-on-surface-variant hover:bg-surface-container-high'}">${t} · ${a.filter(p=>favs.has(p.id)).length}</button>`).join('');
+  ft.querySelectorAll('button').forEach(b=>b.onclick=()=>{S.favTab=b.dataset.t;S.fmt='ALL';render();});
+
+  const title=$('view-title'),sub=$('view-sub'),crumbs=$('crumbs'),vis=filtered();
+  let pool=vis,scope='All '+kw+'s';
+  if(S.view==='all'){
+    crumbs.innerHTML=`<span>Library</span><span>/</span><span class="text-on-surface">All ${kw}s</span>`;
+    title.textContent=`All ${kw}s`;sub.textContent=`Every ${kw} across all folders and formats.`;
+  }else if(fav){
+    crumbs.innerHTML=`<span>Library</span><span>/</span><span class="text-on-surface">Favorite ${kw}s</span>`;
+    title.textContent='Favorites';sub.textContent=`Starred ${kw}s from your collection.`;scope='Favorites';
+    if(vis.length)acts.appendChild(actBtn(V?'Random favorite video':'Slideshow favorites',vis,'Favorites',V));
+  }else{
+    const parts=cur.split('/');
+    crumbs.innerHTML=parts.map((x,i)=>`<button data-c="${esc(parts.slice(0,i+1).join('/'))}" class="${i==parts.length-1?'text-on-surface':'hover:text-on-surface'}">${esc(x)}</button>${i==parts.length-1?'':'<span>/</span>'}`).join('');
+    crumbs.querySelectorAll('button').forEach(b=>b.onclick=()=>{S.folder=b.dataset.c;render();});
+    scope=parts[parts.length-1];title.textContent=scope;
+    const all=l.filter(p=>inFolder(p,cur));pool=all;
+    sub.textContent=`${all.length} ${kw}${all.length==1?'':'s'} in ${cur}`;
+    if(all.length)acts.appendChild(actBtn(V?'Random video':'Slideshow '+scope,all,scope,V));
+  }
+  const hs=$('header-slide');hs.firstElementChild.textContent=V?'shuffle':'play_arrow';hs.lastElementChild.textContent=V?'Random video':'Slideshow';
+  hs.onclick=()=>V?playRandom(pool,scope):startShow(pool,scope);
+
+  // subfolders
+  const ss=$('sub-section'),sg=$('sub-grid');sg.innerHTML='';
+  const node=S.view==='albums'&&l.length?findNode(l,cur):null,kids=node?Object.keys(node.kids).sort(nc):[];
+  ss.classList.toggle('hidden',!kids.length);ss.classList.toggle('flex',!!kids.length);
+  kids.forEach(k=>{
+    const c=node.kids[k],ps=l.filter(p=>inFolder(p,c.path)),n=Object.keys(c.kids).length,cov=ps[0];
+    const card=document.createElement('article');
+    card.className='rounded-lg bg-surface-container hover:bg-surface-container-high p-3 flex flex-col gap-3 transition-colors cursor-pointer';
+    card.innerHTML=`<div class="h-32 w-full rounded bg-surface-container-highest overflow-hidden flex items-center justify-center">${cov?thumb(cov,'w-full h-full object-cover'):'<span class="material-symbols-outlined text-[32px] text-outline">folder</span>'}</div>
+    <div class="flex items-center justify-between gap-2"><div class="min-w-0"><h3 class="font-title text-[15px] font-semibold truncate">${esc(c.name)}</h3><p class="font-label text-[11px] text-on-surface-variant">${ps.length} ${kw}${ps.length==1?'':'s'}${n?` · ${n} subfolder${n==1?'':'s'}`:''}</p></div>
+    ${ps.length?`<button class="fs shrink-0 inline-flex items-center px-2.5 py-1.5 rounded-full bg-surface-container-highest text-primary hover:bg-primary hover:text-on-primary transition-colors" title="${V?'Random video':'Slideshow'}"><span class="material-symbols-outlined text-[16px]">${V?'shuffle':'slideshow'}</span></button>`:''}</div>`;
+    card.onclick=e=>{if(e.target.closest('.fs')){e.stopPropagation();V?playRandom(ps,c.name):startShow(ps,c.name);return;}S.folder=c.path;S.open.add((V?'videos':'photos')+c.path);render();};
+    sg.appendChild(card);
+  });
+
+  // grid
+  const grid=$('photo-grid');grid.innerHTML='';
+  $('photos-h').textContent=V?'Videos':'Photos';
+  $('photos-section').classList.toggle('hidden',!!(S.view==='albums'&&!vis.length&&kids.length));
+  $('vis-count').textContent=`${vis.length} item${vis.length==1?'':'s'}`;
+  const emp=$('empty');emp.classList.toggle('hidden',vis.length>0);
+  if(!vis.length){
+    $('empty-title').textContent=fav&&l.length?`No favorite ${kw}s yet`:l.length?`No matching ${kw}s`:`No ${kw}s loaded`;
+    $('empty-text').textContent=fav&&l.length?`Open a ${kw} and tap the star to add it here.`:l.length?'Try clearing the search or format filter, or pick another folder.':V?'Set VIDEO_FOLDER at the top of server.py, then press Reload folder.':'Run server.py (set PHOTO_FOLDER at the top of that file), then open http://localhost:8000.';
+  }
+  vis.forEach(p=>{
+    const t=document.createElement('div');
+    t.className='group relative aspect-square rounded-sm overflow-hidden bg-surface-container cursor-pointer';
+    t.innerHTML=`${thumb(p,'w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200')}${p.video?'<span class="absolute inset-0 flex items-center justify-center pointer-events-none"><span class="material-symbols-outlined fill text-[40px] text-white/90">play_circle</span></span>':''}
+    <div class="absolute inset-0 bg-gradient-to-t from-scrim/80 via-transparent to-scrim/30 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-between p-2.5">
+      <div class="flex items-center justify-between"><span class="px-2 py-0.5 rounded bg-surface-container-lowest/85 font-label text-[11px]">${p.format}</span><div class="flex gap-1">${favs.has(p.id)?'<span class="material-symbols-outlined fill text-[18px] text-star-gold">star</span>':''}${likes.has(p.id)?'<span class="material-symbols-outlined fill text-[18px] text-like-rose">favorite</span>':''}</div></div>
+      <div class="flex flex-col"><span class="text-sm truncate">${esc(p.name)}</span><span class="font-label text-[11px] text-on-surface-variant truncate">${esc(p.folder.split('/').slice(1).join('/')||p.folder)}</span></div></div>`;
+    t.onclick=()=>p.video?openPlayer(p,vis):openLb(p.id,vis);grid.appendChild(t);
+  });
+  folderTree();
+  document.querySelectorAll('video[data-src]').forEach(v=>io.observe(v));
+}
+
+/* Lightbox: full image on screen, wheel = magnify at cursor */
+const Z={s:1,x:0,y:0,drag:null},stage=$('lb-stage');
+function clampZ(){const im=$('lb-img'),mx=im.offsetWidth*Z.s/2,my=im.offsetHeight*Z.s/2;Z.x=Math.max(-mx,Math.min(mx,Z.x));Z.y=Math.max(-my,Math.min(my,Z.y));}
+function applyZ(){const im=$('lb-img');im.style.transform=`translate(${Z.x}px,${Z.y}px) scale(${Z.s})`;im.style.cursor=Z.s>1?'grab':'zoom-in';$('lb-zoom-l').textContent=Math.round(Z.s*100)+'%';}
+function resetZ(){Z.s=1;Z.x=0;Z.y=0;applyZ();}
+function zoomAt(cx,cy,f){
+  const s2=Math.min(12,Math.max(1,Z.s*f));if(s2===Z.s)return;
+  if(s2===1){Z.x=0;Z.y=0;}else{const u=(cx-Z.x)/Z.s,v=(cy-Z.y)/Z.s;Z.x=cx-u*s2;Z.y=cy-v*s2;}
+  Z.s=s2;clampZ();applyZ();
+}
+const rel=e=>{const r=stage.getBoundingClientRect();return[e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2];};
+stage.addEventListener('wheel',e=>{e.preventDefault();const[x,y]=rel(e);zoomAt(x,y,Math.exp(-e.deltaY*0.0015));},{passive:false});
+stage.addEventListener('dblclick',e=>{const[x,y]=rel(e);zoomAt(x,y,Z.s>1?1/Z.s:3);});
+stage.addEventListener('mousedown',e=>{if(Z.s>1&&!e.target.closest('button')){Z.drag={x:e.clientX-Z.x,y:e.clientY-Z.y};$('lb-img').style.cursor='grabbing';}});
+window.addEventListener('mousemove',e=>{if(Z.drag){Z.x=e.clientX-Z.drag.x;Z.y=e.clientY-Z.drag.y;clampZ();applyZ();}});
+window.addEventListener('mouseup',()=>{if(Z.drag){Z.drag=null;applyZ();}});
+
+function openLb(id,list){S.lb=id;S.lbList=list;$('lightbox').classList.remove('hidden');resetZ();lbUI();}
+function closeLb(){S.lb=null;$('lightbox').classList.add('hidden');}
+function lbUI(){
+  const p=photos.find(x=>x.id===S.lb);if(!p)return;
+  const img=$('lb-img');img.src=p.src;img.alt=p.name;
+  $('lb-name').textContent=p.name;$('lb-meta').textContent=`${p.folder} · ${p.format}`;
+  img.onload=()=>{$('lb-meta').textContent=`${p.folder} · ${p.format} · ${img.naturalWidth}×${img.naturalHeight}px`;};
+  const f=favs.has(p.id),l=likes.has(p.id);
+  $('lb-star-i').classList.toggle('text-star-gold',f);$('lb-star-i').classList.toggle('fill',f);$('lb-star-l').textContent=f?'Favorited':'Favorite';
+  $('lb-like-i').classList.toggle('text-like-rose',l);$('lb-like-i').classList.toggle('fill',l);$('lb-like-l').textContent=l?'Liked':'Like';
+}
+function stepLb(d){const L=S.lbList,i=L.findIndex(p=>p.id===S.lb);if(!L.length)return;S.lb=L[(i+d+L.length)%L.length].id;resetZ();lbUI();}
+function toggle(set,key){set.has(S.lb)?set.delete(S.lb):set.add(S.lb);save(key,set);lbUI();render();}
+$('lb-star').onclick=()=>toggle(favs,'lum_favs');
+$('lb-like').onclick=()=>toggle(likes,'lum_likes');
+$('lb-close').onclick=closeLb;$('lb-prev').onclick=()=>stepLb(-1);$('lb-next').onclick=()=>stepLb(1);
+$('lb-size').onclick=resetZ;
+
+/* Slideshow: random, no repeats, zoom-in + fade */
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
+function startShow(list,scope){
+  if(!list||!list.length)return;const s=S.ss;clearInterval(s.t);
+  s.on=true;s.paused=false;s.src=list;s.q=shuffle(list);s.i=0;
+  $('ss-scope').textContent='Slideshow · '+scope;$('slideshow').classList.remove('hidden');
+  document.documentElement.style.setProperty('--d',(SLIDE_MS+500)/1000+'s');
+  frame();tick();
+}
+function frame(){
+  const s=S.ss,p=s.q[s.i],img=$('ss-img');
+  img.classList.remove('zf');void img.offsetWidth;img.src=p.src;img.classList.add('zf');
+  $('ss-progress').textContent=`${s.i+1} of ${s.q.length} (random, no repeats)`;
+  $('ss-title').textContent=p.name;$('ss-folder').textContent=`${p.folder} · ${p.format}`;
+  $('ss-pause-i').textContent=s.paused?'play_arrow':'pause';$('ss-pause-l').textContent=s.paused?'Resume':'Pause';
+}
+function tick(){clearInterval(S.ss.t);if(!S.ss.paused)S.ss.t=setInterval(adv,SLIDE_MS);}
+function adv(){
+  const s=S.ss;
+  if(s.i+1<s.q.length)s.i++;
+  else{const last=s.q[s.q.length-1];s.q=shuffle(s.src);if(s.q.length>1&&s.q[0]===last)[s.q[0],s.q[1]]=[s.q[1],s.q[0]];s.i=0;}
+  frame();
+}
+function stopShow(){clearInterval(S.ss.t);S.ss.on=false;$('slideshow').classList.add('hidden');}
+$('ss-close').onclick=stopShow;$('ss-next').onclick=()=>{adv();tick();};
+$('ss-pause').onclick=()=>{S.ss.paused=!S.ss.paused;frame();tick();};
+
+/* Video player */
+const VP={on:false,list:[],i:0},VID=$('vp-video');
+const tfmt=t=>{if(!isFinite(t))return'0:00';t=Math.floor(t);const h=t/3600|0,m=t%3600/60|0,s=t%60,z=n=>String(n).padStart(2,'0');return h?`${h}:${z(m)}:${z(s)}`:`${m}:${z(s)}`;};
+$('vp-speed').innerHTML=[.25,.5,.75,1,1.25,1.5,1.75,2].map(x=>`<option value="${x}"${x===1?' selected':''}>${x}×</option>`).join('');
+function showPlayer(){VP.on=true;$('vplayer').classList.remove('hidden');loadVid();}
+function openPlayer(p,l){VP.list=l;VP.i=Math.max(0,l.findIndex(x=>x.id===p.id));showPlayer();}
+function playRandom(l,scope){if(!l.length)return;VP.list=shuffle(l);VP.i=0;showPlayer();}
+function loadVid(){
+  const p=VP.list[VP.i];if(!p)return;const r=+$('vp-speed').value;
+  VID.src=p.src;VID.defaultPlaybackRate=r;VID.playbackRate=r;VID.play().catch(()=>{});
+  $('vp-name').textContent=p.name;$('vp-meta').textContent=`${p.folder} · ${p.format} · ${VP.i+1} of ${VP.list.length}`;
+  $('vp-seek').value=0;vpFav();
+}
+function vpFav(){
+  const p=VP.list[VP.i];if(!p)return;const f=favs.has(p.id),l=likes.has(p.id);
+  $('vp-star-i').classList.toggle('fill',f);$('vp-star-i').classList.toggle('text-star-gold',f);$('vp-star-l').textContent=f?'Favorited':'Favorite';
+  $('vp-like-i').classList.toggle('fill',l);$('vp-like-i').classList.toggle('text-like-rose',l);$('vp-like-l').textContent=l?'Liked':'Like';
+}
+const vpStep=d=>{const n=VP.list.length;if(!n)return;VP.i=(VP.i+d+n)%n;loadVid();};
+function vpRandom(){const n=VP.list.length;if(n<2)return;let j;do{j=Math.random()*n|0;}while(j===VP.i);VP.i=j;loadVid();}
+function closePlayer(){VID.pause();VID.removeAttribute('src');VID.load();if(document.fullscreenElement)document.exitFullscreen();VP.on=false;$('vplayer').classList.add('hidden');render();}
+const vpToggle=()=>VID.paused?VID.play().catch(()=>{}):VID.pause();
+const vpFS=()=>document.fullscreenElement?document.exitFullscreen():$('vp-box').requestFullscreen();
+function vpTheater(){$('vp-theater').classList.toggle('on',$('vplayer').classList.toggle('theater'));}
+VID.onclick=vpToggle;VID.ondblclick=vpFS;
+VID.ontimeupdate=()=>{if(VID.duration)$('vp-seek').value=VID.currentTime/VID.duration*1000;$('vp-time').textContent=`${tfmt(VID.currentTime)} / ${tfmt(VID.duration)}`;};
+VID.onplay=VID.onpause=()=>{$('vp-play-i').textContent=VID.paused?'play_arrow':'pause';};
+VID.onvolumechange=()=>{$('vp-vol').value=VID.muted?0:VID.volume;$('vp-mute-i').textContent=VID.muted||VID.volume===0?'volume_off':VID.volume<.5?'volume_down':'volume_up';};
+VID.onended=()=>vpStep(1);
+VID.onerror=()=>{if(VP.on&&VID.getAttribute('src'))$('vp-meta').textContent='Your browser can’t play this format (MP4 or WebM work best)';};
+VID.onloadedmetadata=()=>{const p=VP.list[VP.i];if(p)$('vp-meta').textContent=`${p.folder} · ${p.format} · ${VID.videoWidth}×${VID.videoHeight} · ${VP.i+1} of ${VP.list.length}`;};
+$('vp-seek').oninput=e=>{if(VID.duration)VID.currentTime=e.target.value/1000*VID.duration;};
+$('vp-vol').oninput=e=>{VID.volume=+e.target.value;VID.muted=+e.target.value===0;};
+$('vp-mute').onclick=()=>{VID.muted=!VID.muted;};
+$('vp-speed').onchange=e=>{VID.playbackRate=VID.defaultPlaybackRate=+e.target.value;};
+$('vp-play').onclick=vpToggle;$('vp-prev').onclick=()=>vpStep(-1);$('vp-next').onclick=()=>vpStep(1);
+$('vp-random').onclick=vpRandom;$('vp-theater').onclick=vpTheater;$('vp-fs').onclick=vpFS;$('vp-close').onclick=closePlayer;
+const vtoggle=(set,key)=>{const p=VP.list[VP.i];if(!p)return;set.has(p.id)?set.delete(p.id):set.add(p.id);save(key,set);vpFav();};
+$('vp-star').onclick=()=>vtoggle(favs,'lum_favs');$('vp-like').onclick=()=>vtoggle(likes,'lum_likes');
+document.addEventListener('fullscreenchange',()=>{$('vp-fs-i').textContent=document.fullscreenElement?'fullscreen_exit':'fullscreen';});
+function playerKey(e){
+  const k=e.key.toLowerCase();
+  if(k==='escape')closePlayer();
+  else if(k===' '||k==='k'){e.preventDefault();vpToggle();}
+  else if(k==='arrowright'){e.preventDefault();VID.currentTime=Math.min(VID.duration||0,VID.currentTime+5);}
+  else if(k==='arrowleft'){e.preventDefault();VID.currentTime=Math.max(0,VID.currentTime-5);}
+  else if(k==='arrowup'){e.preventDefault();VID.muted=false;VID.volume=Math.min(1,VID.volume+.05);}
+  else if(k==='arrowdown'){e.preventDefault();VID.volume=Math.max(0,VID.volume-.05);}
+  else if(k==='m')VID.muted=!VID.muted;else if(k==='f')vpFS();else if(k==='t')vpTheater();
+  else if(k==='n')vpStep(1);else if(k==='p')vpStep(-1);
+}
+
+/* PDFs: thumbnails + one-page-at-a-time viewer */
+if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+const pq=[];let pbusy=0;
+async function pdfThumb(cv){
+  if(!window.pdfjsLib)throw 0;
+  const doc=await pdfjsLib.getDocument({url:cv.dataset.pdf}).promise,pg=await doc.getPage(1),v0=pg.getViewport({scale:1}),vp=pg.getViewport({scale:320/v0.width});
+  cv.width=vp.width;cv.height=vp.height;const c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,cv.width,cv.height);
+  await pg.render({canvasContext:c,viewport:vp}).promise;doc.destroy();
+}
+function pdfPump(){
+  while(pbusy<3&&pq.length){const cv=pq.shift();pbusy++;
+    pdfThumb(cv).catch(()=>{const d=document.createElement('div');d.className='w-full h-full flex items-center justify-center text-outline';d.innerHTML='<span class="material-symbols-outlined text-[40px]">picture_as_pdf</span>';cv.replaceWith(d);}).finally(()=>{pbusy--;pdfPump();});}
+}
+const pio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){pio.unobserve(e.target);pq.push(e.target);pdfPump();}}),{rootMargin:'300px'});
+function renderPdfs(){
+  $('fav-tabs').classList.add('hidden');$('sub-section').classList.add('hidden');$('sub-section').classList.remove('flex');
+  $('folder-actions').innerHTML='';$('format-pills').innerHTML='';
+  $('crumbs').innerHTML='<span>Library</span><span>/</span><span class="text-on-surface">PDFs</span>';
+  $('view-title').textContent='PDFs';$('view-sub').textContent=`${pdfs.length} document${pdfs.length==1?'':'s'}`;
+  const q=S.q.trim().toLowerCase(),vis=pdfs.filter(p=>!q||(p.name+' '+p.folder).toLowerCase().includes(q));
+  $('photos-section').classList.remove('hidden');$('photos-h').textContent='Documents';
+  $('vis-count').textContent=`${vis.length} item${vis.length==1?'':'s'}`;
+  $('empty').classList.toggle('hidden',vis.length>0);
+  if(!vis.length){$('empty-title').textContent=pdfs.length?'No matching PDFs':'No PDFs loaded';$('empty-text').textContent=pdfs.length?'Try clearing the search.':'Set PDF_FOLDER at the top of server.py (each subfolder of numbered images counts as one PDF), then press Reload folder.';}
+  const grid=$('photo-grid');grid.innerHTML='';
+  vis.forEach(p=>{
+    const t=document.createElement('div');t.className='group cursor-pointer';
+    const sub=(p.pages?p.pages.length+' pages · ':'')+(p.folder.split('/').slice(1).join('/')||p.folder);
+    t.innerHTML=`<div class="relative aspect-[3/4] rounded-md overflow-hidden bg-surface-container group-hover:ring-2 group-hover:ring-primary transition">${p.pages?`<img src="${esc(p.src)}" loading="lazy" alt="" class="w-full h-full object-cover object-top" onerror="this.style.opacity=.3">`:`<canvas data-pdf="${esc(p.src)}" class="w-full h-full" style="object-fit:cover;object-position:top"></canvas>`}<span class="absolute top-2 left-2 px-2 py-0.5 rounded bg-surface-container-lowest/85 font-label text-[11px]">${p.pages?p.pages.length+' pp':'PDF'}</span></div><p class="mt-2 text-sm truncate" title="${esc(p.name)}">${esc(p.name)}</p><p class="font-label text-[11px] text-outline truncate">${esc(sub)}</p>`;
+    t.onclick=()=>openPdf(p);grid.appendChild(t);const cv=t.querySelector('canvas');if(cv)pio.observe(cv);
+  });
+}
+const PV={on:false,pages:null,doc:null,n:1,total:0,req:0,last:0,ty:null};
+async function openPdf(p){
+  PV.on=true;PV.n=1;PV.total=0;PV.doc=null;PV.pages=p.pages||null;
+  $('pdfv').classList.remove('hidden');$('pv-name').textContent=p.name;$('pv-page').textContent='– / –';
+  const cv=$('pv-canvas'),im=$('pv-img'),msg=$('pv-msg');
+  cv.classList.toggle('hidden',!!PV.pages);im.classList.toggle('hidden',!PV.pages);
+  if(PV.pages){PV.total=PV.pages.length;msg.classList.add('hidden');pvRender();return;}
+  cv.width=cv.height=0;msg.classList.remove('hidden');msg.textContent='Loading…';
+  try{
+    if(!window.pdfjsLib)throw new Error('PDF engine failed to load (internet is needed for pdf.js)');
+    const doc=await pdfjsLib.getDocument({url:p.src}).promise;
+    if(!PV.on){doc.destroy();return;}
+    PV.doc=doc;PV.total=doc.numPages;msg.classList.add('hidden');pvRender();
+  }catch(e){msg.textContent=e.message||'Could not open this PDF';}
+}
+async function pvRender(){
+  const my=++PV.req;
+  if(PV.pages){
+    $('pv-page').textContent=`${PV.n} / ${PV.total}`;$('pv-img').src=PV.pages[PV.n-1];
+    [PV.n-2,PV.n].forEach(i=>{if(PV.pages[i])new Image().src=PV.pages[i];});return;
+  }
+  const doc=PV.doc;if(!doc)return;
+  $('pv-page').textContent=`${PV.n} / ${PV.total}`;
+  const pg=await doc.getPage(PV.n);if(my!==PV.req)return;
+  const st=$('pv-stage'),v0=pg.getViewport({scale:1}),fit=Math.min((st.clientWidth-24)/v0.width,(st.clientHeight-24)/v0.height),dpr=window.devicePixelRatio||1,vp=pg.getViewport({scale:fit*dpr});
+  const off=document.createElement('canvas');off.width=vp.width;off.height=vp.height;
+  await pg.render({canvasContext:off.getContext('2d'),viewport:vp}).promise;
+  if(my!==PV.req)return;
+  const cv=$('pv-canvas');cv.width=off.width;cv.height=off.height;cv.style.width=vp.width/dpr+'px';cv.style.height=vp.height/dpr+'px';cv.getContext('2d').drawImage(off,0,0);
+}
+function pvGo(d){const n=Math.max(1,Math.min(PV.total,PV.n+d));if(n===PV.n||(!PV.doc&&!PV.pages))return;PV.n=n;pvRender();}
+function closePdf(){PV.on=false;PV.req++;PV.pages=null;$('pv-img').removeAttribute('src');if(PV.doc){PV.doc.destroy();PV.doc=null;}$('pdfv').classList.add('hidden');}
+$('pv-stage').addEventListener('wheel',e=>{e.preventDefault();const now=Date.now(),quiet=now-PV.last>180;PV.last=now;if(quiet&&Math.abs(e.deltaY)>=4)pvGo(e.deltaY>0?1:-1);},{passive:false});
+$('pv-stage').addEventListener('touchstart',e=>{PV.ty=e.touches[0].clientY;},{passive:true});
+$('pv-stage').addEventListener('touchend',e=>{if(PV.ty==null)return;const dy=e.changedTouches[0].clientY-PV.ty;PV.ty=null;if(Math.abs(dy)>50)pvGo(dy<0?1:-1);});
+$('pv-prev').onclick=()=>pvGo(-1);$('pv-next').onclick=()=>pvGo(1);$('pv-close').onclick=closePdf;
+window.addEventListener('resize',()=>{if(PV.on)pvRender();});
+function pdfKey(e){
+  const k=e.key;
+  if(k==='Escape')closePdf();
+  else if(['ArrowDown','PageDown','ArrowRight',' '].includes(k)){e.preventDefault();pvGo(1);}
+  else if(['ArrowUp','PageUp','ArrowLeft'].includes(k)){e.preventDefault();pvGo(-1);}
+  else if(k==='Home'){e.preventDefault();pvGo(-PV.total);}else if(k==='End'){e.preventDefault();pvGo(PV.total);}
+}
+
+/* Reels: vertical feed, one reel at a time (never mixed into random video) */
+const RL={list:[],i:-1,muted:false,obs:null};
+const rlFeed=()=>$('reels-feed'),rlSec=i=>rlFeed().children[i];
+function stopReels(){document.querySelectorAll('#reels-feed video').forEach(v=>v.pause());}
+function rlMuteUI(){document.querySelectorAll('.rl-mute span').forEach(x=>{x.textContent=RL.muted?'volume_off':'volume_up';});}
+function rlLikeUI(s){const l=likes.has(RL.list[+s.dataset.i].id),ic=s.querySelector('.rl-like span');ic.classList.toggle('fill',l);ic.classList.toggle('text-like-rose',l);}
+function rlLike(s){const id=RL.list[+s.dataset.i].id;likes.has(id)?likes.delete(id):likes.add(id);save('lum_likes',likes);rlLikeUI(s);}
+function rlPop(s,sel,icon){const el=s.querySelector(sel);if(icon)el.querySelector('span').textContent=icon;el.classList.remove('rl-pop');void el.offsetWidth;el.classList.add('rl-pop');}
+function rlToggle(s){const v=s.querySelector('video');if(v.paused){v.play().catch(()=>{});rlPop(s,'.rl-icon','play_arrow');}else{v.pause();rlPop(s,'.rl-icon','pause');}}
+function rlPlay(v){v.muted=RL.muted;const r=v.play();if(r)r.catch(()=>{RL.muted=true;v.muted=true;rlMuteUI();v.play().catch(()=>{});});}
+function rlActivate(i){
+  RL.i=i;
+  [...rlFeed().children].forEach((s,j)=>{const v=s.querySelector('video');if(!v)return;
+    if(j===i){if(!v.getAttribute('src'))v.src=v.dataset.src;rlPlay(v);}
+    else{v.pause();
+      if(Math.abs(j-i)===1){if(!v.getAttribute('src')){v.src=v.dataset.src;v.preload='metadata';}}
+      else if(v.getAttribute('src')){v.removeAttribute('src');v.load();}}
+  });
+}
+function rlGo(d){const f=rlFeed(),i=Math.max(0,Math.min(RL.list.length-1,RL.i+d));f.scrollTo({top:i*f.clientHeight,behavior:'smooth'});}
+function renderReels(){
+  const feed=rlFeed();RL.i=-1;if(RL.obs)RL.obs.disconnect();
+  if(!reels.length){feed.innerHTML='<div class="h-full flex flex-col items-center justify-center text-center gap-3 p-8 text-on-surface-variant"><span class="material-symbols-outlined text-[40px]">movie_filter</span><p class="text-sm">No reels found.<br>Set REELS_FOLDER at the top of server.py, then press Reload folder.</p></div>';return;}
+  RL.list=shuffle(reels);
+  feed.innerHTML=RL.list.map((p,i)=>`<section class="reel" data-i="${i}"><video loop playsinline preload="none" data-src="${esc(p.src)}"></video>
+    <span class="rl-icon absolute inset-0 m-auto w-20 h-20 rounded-full bg-black/50 flex items-center justify-center opacity-0 pointer-events-none"><span class="material-symbols-outlined fill text-[44px] text-white">play_arrow</span></span>
+    <span class="rl-heart absolute inset-0 m-auto w-24 h-24 flex items-center justify-center opacity-0 pointer-events-none"><span class="material-symbols-outlined fill text-[88px] text-like-rose">favorite</span></span>
+    <div class="absolute inset-x-0 bottom-0 p-4 pt-24 pr-20 bg-gradient-to-t from-black/80 to-transparent pointer-events-none"><p class="font-title text-[15px] font-semibold text-white truncate">${esc(p.name)}</p><p class="font-label text-[12px] text-white/70 truncate">${esc(p.folder.split('/').slice(1).join('/')||p.folder)}</p></div>
+    <div class="absolute right-3 bottom-8 flex flex-col items-center gap-4"><button class="rl-like ib2" title="Like (L)"><span class="material-symbols-outlined text-[30px]">favorite</span></button><button class="rl-mute ib2" title="Mute (M)"><span class="material-symbols-outlined text-[28px]">volume_up</span></button></div>
+    <div class="rl-bar"><i></i></div></section>`).join('');
+  RL.obs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const i=+e.target.dataset.i;if(i!==RL.i)rlActivate(i);}}),{root:feed,threshold:[.6]});
+  [...feed.children].forEach(s=>{
+    const v=s.querySelector('video');
+    v.onloadedmetadata=()=>{v.style.objectFit=v.videoHeight>=v.videoWidth*.9?'cover':'contain';};
+    v.ontimeupdate=()=>{if(v.duration)s.querySelector('.rl-bar i').style.width=v.currentTime/v.duration*100+'%';};
+    s.onclick=e=>{if(!e.target.closest('button'))rlToggle(s);};
+    s.ondblclick=e=>{if(e.target.closest('button'))return;if(!likes.has(RL.list[+s.dataset.i].id))rlLike(s);rlPop(s,'.rl-heart');};
+    s.querySelector('.rl-like').onclick=()=>rlLike(s);
+    s.querySelector('.rl-mute').onclick=()=>{RL.muted=!RL.muted;const cv=rlSec(RL.i)?.querySelector('video');if(cv)cv.muted=RL.muted;rlMuteUI();};
+    rlLikeUI(s);RL.obs.observe(s);
+  });
+  rlMuteUI();feed.scrollTop=0;
+}
+$('rl-up').onclick=()=>rlGo(-1);$('rl-down').onclick=()=>rlGo(1);
+function reelKey(e){
+  const k=e.key.toLowerCase(),s=rlSec(RL.i);
+  if(k==='arrowdown'||k==='j'){e.preventDefault();rlGo(1);}
+  else if(k==='arrowup'||k==='k'){e.preventDefault();rlGo(-1);}
+  else if(k===' '){e.preventDefault();if(s)rlToggle(s);}
+  else if(k==='m'){RL.muted=!RL.muted;const v=s&&s.querySelector('video');if(v)v.muted=RL.muted;rlMuteUI();}
+  else if(k==='l'&&s)rlLike(s);
+}
+
+/* Load the folders configured in server.py */
+async function loadLibrary(){
+  $('folder-status').textContent='Loading…';
+  try{
+    const r=await fetch('/api/list');const d=await r.json();
+    if(!r.ok)throw new Error(d.error||r.status);
+    const mk=(a,v)=>a.map(p=>{const parts=p.path.split('/');return{id:(v?'v:':'')+p.path,video:v,name:parts[parts.length-1],src:p.url,folder:parts.slice(0,-1).join('/')||(v?d.videoRoot:d.root),format:p.format};});
+    photos=mk(d.photos,false);videos=mk(d.videos||[],true);
+    const mk2=(a,pre,v,root)=>a.map(p=>{const parts=p.path.split('/'),nm=parts[parts.length-1];return{id:pre+p.path,video:v,name:(p.format==='PDF'||p.format==='CBZ'||v?nm.replace(/\.[^.]+$/,''):nm).replace(/_+/g,' '),src:p.url,folder:parts.slice(0,-1).join('/')||root,format:p.format,pages:p.pages};});
+    pdfs=mk2(d.pdfs||[],'pdf:',false,d.pdfRoot);reels=mk2(d.reels||[],'r:',true,d.reelRoot);
+    S.open.add('photos'+rootName(photos));S.open.add('videos'+rootName(videos));
+    const cl=listOf();if(S.folder&&!cl.some(p=>inFolder(p,S.folder)))S.folder=null;
+    $('folder-status').textContent=`${photos.length} photos · ${videos.length} videos · ${pdfs.length} PDFs · ${reels.length} reels`;
+  }catch(e){
+    photos=[];videos=[];pdfs=[];reels=[];$('folder-status').textContent='Server not reachable — run server.py';
+  }
+  render();
+}
+const listOf=()=>S.kind==='videos'?videos:photos;
+$('reload').onclick=loadLibrary;
+
+buildNav();
+document.querySelectorAll('.nav-item').forEach(b=>b.onclick=()=>{
+  const n=b.dataset.nav,k=b.dataset.kind;
+  if(n==='slideshow'){startShow(photos,'All photos');return;}
+  if(n==='random'){playRandom(videos,'All videos');return;}
+  S.kind=k;S.view=n;S.folder=null;S.fmt='ALL';render();
+});
+$('search-form').onsubmit=e=>e.preventDefault();
+$('search-input').oninput=e=>{S.q=e.target.value;render();};
+
+document.addEventListener('keydown',e=>{
+  if(VP.on){playerKey(e);return;}
+  if(PV.on){pdfKey(e);return;}
+  if(S.view==='reels'){reelKey(e);return;}
+  if(S.lb){if(e.key==='Escape')closeLb();if(e.key==='ArrowLeft')stepLb(-1);if(e.key==='ArrowRight')stepLb(1);}
+  else if(S.ss.on){if(e.key==='Escape')stopShow();if(e.key==='ArrowRight'){adv();tick();}if(e.key===' '){e.preventDefault();$('ss-pause').click();}}
+});
+loadLibrary();
+</script>
+</body>
+</html>
