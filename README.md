@@ -45,10 +45,10 @@ Keep all three in the same folder.
 1. Open `server.py` and edit the block at the top:
 
    ```python
-   PHOTO_FOLDER = r"D:\OffGrid-Resources\plex\media\Images"
-   VIDEO_FOLDER = r"D:\OffGrid-Resources\plex\media\Videos"
-   PDF_FOLDER   = r"D:\OffGrid-Resources\plex\media\PDFs"
-   REELS_FOLDER = r"D:\OffGrid-Resources\plex\media\Reels"
+   PHOTO_FOLDER = r"C:\Photoss"
+   VIDEO_FOLDER = r"C:\Videos"
+   PDF_FOLDER   = r"C:\PDFs"
+   REELS_FOLDER = r"C:\Reels"
    PORT = 8000
    ```
 
