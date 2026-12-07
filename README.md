@@ -1,7 +1,7 @@
 # Luminary Photos & Videos
 
 **A private, self-hosted media gallery for your own computer.** Point it at your folders and browse your photos, videos, PDFs / comics and short-form "reels" in a fast, dark, Google-Photos-style web app. No database, no cloud, no installs: just Python and your browser. $\color{red}{\text{Keep these files in the same folder. Change the folder 
-location}}$
+location}}$$\color{red}{\text{s in the server.py to your desired Photos/Videos location and then run the make-offline.bat file to downloads everything the page loads from the internet the run the start-gallery and you're good to go.}}$
 
 ## Features
 
